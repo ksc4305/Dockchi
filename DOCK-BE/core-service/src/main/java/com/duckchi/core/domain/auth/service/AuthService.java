@@ -40,8 +40,8 @@ public class AuthService {
 
     public LoginResponse login(KakaoLoginRequest request) {
         try {
-            String redirectUri = resolveRedirectUri(request);
-            String kakaoAccessToken = kakaoClient.getAccessToken(request.getAuthorizationCode(), redirectUri);
+            // 1. 카카오 액세스 토큰 획득
+            String kakaoAccessToken = kakaoClient.getAccessToken(request.getAuthorizationCode(), request.getRedirectUri());
 
             Map<String, Object> userInfo = kakaoClient.getUserInfo(kakaoAccessToken);
             String socialId = String.valueOf(userInfo.get("id"));
