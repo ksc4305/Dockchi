@@ -1,16 +1,31 @@
 import React from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppColorStyles } from '@core/theme/colors';
 import { KBODiaGothicTextStyle } from '@core/theme/typography';
+import type { RoomStackParamList } from '../../core/navigation/types';
 import { CustomAppBar } from '../../shared/components/app_bar/CustomAppBar';
 import { FilledButton } from '../../shared/components/buttons/FilledButton';
 import { MeetingCard } from './components/MeetingCard';
-import { meetingRoomMockData } from './models/roomMockData';
+import { meetingRoomMockData, type MeetingRoom } from './models/roomMockData';
 
 export function RoomScreen() {
+  const navigation = useNavigation<NativeStackNavigationProp<RoomStackParamList, 'RoomList'>>();
+  const rooms = meetingRoomMockData.filter((meeting): meeting is MeetingRoom => meeting != null);
+
   const handleCreateMeetingPress = () => {
-    Alert.alert('새 모임', '모임 생성 화면은 아직 연결 전입니다.');
+    navigation.navigate('RoomCreate');
+  };
+
+  const handleRoomActionPress = (meeting: MeetingRoom) => {
+    if (meeting.status === 'ENDED') {
+      navigation.navigate('RoomRestart', { roomId: meeting.roomId });
+      return;
+    }
+
+    Alert.alert('모임 종료', '종료 기능은 API 연결 후 동작합니다.');
   };
 
   return (
@@ -23,6 +38,7 @@ export function RoomScreen() {
         backgroundColor={AppColorStyles.background}
         actions={[
           <FilledButton
+            key="create-room"
             text="+ 새 모임"
             onPress={handleCreateMeetingPress}
             isFullWidth={false}
@@ -36,8 +52,12 @@ export function RoomScreen() {
       />
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <View style={styles.cardList}>
-          {meetingRoomMockData.map((meeting) => (
-            <MeetingCard key={meeting.id} meeting={meeting} />
+          {rooms.map((meeting) => (
+            <MeetingCard
+              key={meeting.roomId}
+              meeting={meeting}
+              onActionPress={handleRoomActionPress}
+            />
           ))}
         </View>
       </ScrollView>

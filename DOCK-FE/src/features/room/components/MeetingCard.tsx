@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { AppColorStyles } from '@core/theme/colors';
 import { KBODiaGothicTextStyle } from '@core/theme/typography';
 import { MeetingRoom } from '../models/roomMockData';
@@ -9,11 +9,16 @@ import { ProgressBar } from './ProgressBar';
 const currency = new Intl.NumberFormat('ko-KR');
 
 interface MeetingCardProps {
-  meeting: MeetingRoom;
+  meeting?: MeetingRoom;
+  onActionPress: (meeting: MeetingRoom) => void;
 }
 
-export function MeetingCard({ meeting }: MeetingCardProps) {
-  const highlightedButton = meeting.status === 'ready';
+export function MeetingCard({ meeting, onActionPress }: MeetingCardProps) {
+  if (meeting == null) {
+    return null;
+  }
+
+  const highlightedButton = meeting.status === 'ENDED';
 
   return (
     <View style={styles.cardShell}>
@@ -22,8 +27,8 @@ export function MeetingCard({ meeting }: MeetingCardProps) {
       <View style={styles.card}>
         <View style={styles.titleRow}>
           <View style={styles.titleWrap}>
-            <Text style={styles.title}>{meeting.title}</Text>
-            <Text style={styles.subtitle}>{meeting.subtitle}</Text>
+            <Text style={styles.title}>{meeting.roomName}</Text>
+            <Text style={styles.subtitle}>{meeting.description}</Text>
           </View>
 
           <View style={styles.categoryChip}>
@@ -32,16 +37,16 @@ export function MeetingCard({ meeting }: MeetingCardProps) {
         </View>
 
         <Text style={styles.metaText}>
-          {meeting.memberCount}명 · {currency.format(meeting.totalAmount)}원 · 결제 {meeting.paymentCount}건
+          {meeting.memberCount}명 · {currency.format(meeting.totalPay)}원 · 결제 {meeting.payCount}건
         </Text>
 
         <View style={styles.progressSection}>
-          <ProgressBar value={meeting.progressRate} />
+          <ProgressBar value={meeting.percent} />
           <View style={styles.progressFooter}>
             <Text style={styles.progressText}>
               {meeting.completedCount}/{meeting.totalCount}명 완료
             </Text>
-            <Text style={styles.progressText}>{meeting.progressRate}%</Text>
+            <Text style={styles.progressText}>{meeting.percent}%</Text>
           </View>
         </View>
 
@@ -51,14 +56,15 @@ export function MeetingCard({ meeting }: MeetingCardProps) {
           style={styles.avatarGroup}
         />
 
-        <View
+        <Pressable
+          onPress={() => onActionPress(meeting)}
           style={[
             styles.actionButton,
             highlightedButton ? styles.actionButtonHighlighted : styles.actionButtonMuted,
           ]}
         >
-          <Text style={styles.actionButtonText}>{meeting.buttonText}</Text>
-        </View>
+          <Text style={styles.actionButtonText}>{meeting.actionLabel}</Text>
+        </Pressable>
       </View>
     </View>
   );
