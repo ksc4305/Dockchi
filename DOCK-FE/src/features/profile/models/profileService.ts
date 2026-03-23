@@ -116,6 +116,7 @@ const toLockedBadge = (raw: z.infer<typeof lockedBadgeSchema>): LockedBadge => (
 // ─────────────────────────────────────────
 
 const USE_MOCK = false;
+const USE_MOCK_BADGE = false;
 
 let mockProfile = profileDetailSchema.parse({
   userId: 1,
@@ -231,7 +232,7 @@ export const mockAddAccount = (account: {
 
 
 export const fetchBadges = async (): Promise<BadgeList> => {
-  if (USE_MOCK) {
+  if (USE_MOCK_BADGE) {
     await new Promise<void>(resolve => setTimeout(resolve, 500));
     return {
       acquiredBadges: mockBadgeList.acquiredBadges.map(toAcquiredBadge),
