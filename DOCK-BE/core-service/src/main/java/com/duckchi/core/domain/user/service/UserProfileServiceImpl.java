@@ -4,11 +4,14 @@ import com.duckchi.core.domain.account.entity.UserAccount;
 import com.duckchi.core.domain.account.repository.UserAccountRepository;
 import com.duckchi.core.domain.account.type.AccountStatus;
 import com.duckchi.core.domain.user.dto.request.UserProfileEditRequest;
+import com.duckchi.core.domain.user.dto.request.UserProfileImageEditRequest;
 import com.duckchi.core.domain.user.dto.response.UserProfileDetailResponse;
+import com.duckchi.core.domain.user.dto.response.UserProfileEditResponse;
 import com.duckchi.core.domain.user.entity.User;
 import com.duckchi.core.domain.user.repository.UserRepository;
 import com.duckchi.core.global.error.CustomException;
 import com.duckchi.core.global.error.ErrorCode;
+import com.duckchi.core.infra.s3.S3StorageService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,6 +26,7 @@ public class UserProfileServiceImpl implements UserProfileService {
 
     private final UserRepository userRepository;
     private final UserAccountRepository userAccountRepository;
+    private final S3StorageService s3StorageService;
 
     @Override
     public UserProfileDetailResponse getProfileDetail(Long userId) {
@@ -60,5 +64,29 @@ public class UserProfileServiceImpl implements UserProfileService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
         user.updateTransferLimit(request.getTransferLimit());
+    }
+
+    @Override
+    @Transactional
+    public UserProfileEditResponse editProfileImage(Long userId, UserProfileImageEditRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+
+        String profileImageUrl = null;
+        if (request.getProfileImageKey() != null && !request.getProfileImageKey().isBlank()) {
+            profileImageUrl = s3StorageService.toPublicUrl(request.getProfileImageKey());
+        }
+
+        user.updateProfile(user.getName(), profileImageUrl);
+
+        return UserProfileEditResponse.builder()
+                .userId(user.getId())
+                .email(user.getEmail())
+                .name(user.getName())
+                .tag(user.getTag())
+                .profileImageUrl(user.getProfileImageUrl())
+                .transferLimit(user.getTransferLimit())
+                .createdAt(user.getCreatedAt())
+                .build();
     }
 }
