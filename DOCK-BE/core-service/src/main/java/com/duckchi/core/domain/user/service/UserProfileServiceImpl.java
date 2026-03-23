@@ -47,6 +47,7 @@ public class UserProfileServiceImpl implements UserProfileService {
                 .name(user.getName())
                 .tag(user.getTag())
                 .transferLimit(user.getTransferLimit())
+                .profileImageUrl(user.getProfileImageUrl())
                 .createdAt(user.getCreatedAt())
                 .accounts(accountSummaries)
                 .badges(Collections.emptyList())

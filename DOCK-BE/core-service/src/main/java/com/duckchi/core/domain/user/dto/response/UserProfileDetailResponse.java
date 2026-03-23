@@ -19,6 +19,7 @@ public class UserProfileDetailResponse {
     private String name;
     private String tag;
     private Integer transferLimit;
+    private String profileImageUrl;
     private LocalDateTime createdAt;
     private List<AccountSummary> accounts;
     private List<Object> badges;
