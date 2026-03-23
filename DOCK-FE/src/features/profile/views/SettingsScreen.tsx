@@ -18,6 +18,8 @@ import { AppColorStyles } from '../../../core/theme/colors';
 import { KBODiaGothicTextStyle } from '../../../core/theme/typography';
 import { CustomAppBar } from '../../../shared/components/app_bar/CustomAppBar';
 import { usePopOnTabBlur } from '../../../shared/hooks/usePopOnTabBlur';
+import { logout as logoutService } from '../../auth/models/authService';
+import { useAuthStore } from '../../auth/models/authStore';
 import { useProfileViewModel } from '../viewmodels/useProfileViewModel';
 import { updateNotification } from '../models/notificationService';
 
@@ -67,7 +69,18 @@ export function SettingsScreen() {
     setNotificationEnabled(value);
     await updateNotification(value);
   };
-  const { state } = useProfileViewModel();
+  const clearAuth = useAuthStore(s => s.clear);
+  const { state, reset: resetProfile } = useProfileViewModel();
+
+  const handleLogout = async () => {
+    try {
+      await logoutService();
+    } finally {
+      clearAuth();
+      resetProfile();
+      (navigation as any).reset({ index: 0, routes: [{ name: 'Auth' }] });
+    }
+  };
   const hasAccount = state.status === 'loaded' && state.profile.accounts.length > 0;
 
   const handleAccountSetupPress = () => {
@@ -140,7 +153,7 @@ export function SettingsScreen() {
           <View style={styles.rowWrapper}>
             <Pressable
               style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
-              onPress={() => {}}
+              onPress={handleLogout}
             >
               <Text style={styles.logoutLabel}>로그아웃</Text>
             </Pressable>
