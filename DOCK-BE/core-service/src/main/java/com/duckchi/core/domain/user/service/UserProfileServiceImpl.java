@@ -3,6 +3,7 @@ package com.duckchi.core.domain.user.service;
 import com.duckchi.core.domain.account.entity.UserAccount;
 import com.duckchi.core.domain.account.repository.UserAccountRepository;
 import com.duckchi.core.domain.account.type.AccountStatus;
+import com.duckchi.core.domain.user.dto.request.UserProfileEditRequest;
 import com.duckchi.core.domain.user.dto.response.UserProfileDetailResponse;
 import com.duckchi.core.domain.user.entity.User;
 import com.duckchi.core.domain.user.repository.UserRepository;
@@ -50,5 +51,13 @@ public class UserProfileServiceImpl implements UserProfileService {
                 .accounts(accountSummaries)
                 .badges(Collections.emptyList())
                 .build();
+    }
+
+    @Override
+    @Transactional
+    public void editTransferLimit(Long userId, UserProfileEditRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException(ErrorCode.USER_NOT_FOUND));
+        user.updateTransferLimit(request.getTransferLimit());
     }
 }
