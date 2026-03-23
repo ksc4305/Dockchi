@@ -2,13 +2,18 @@ package com.duckchi.pay.domain.room.service;
 
 import com.duckchi.pay.domain.expense.dto.external.UserProfileBatchRequest;
 import com.duckchi.pay.domain.expense.dto.external.UserProfileSnapshotResponse;
+import com.duckchi.pay.domain.expense.repository.ExpenseParticipantRepository;
 import com.duckchi.pay.domain.expense.repository.ExpenseRepository;
+import com.duckchi.pay.domain.expense.repository.projection.ExpenseParticipantCountProjection;
+import com.duckchi.pay.domain.expense.repository.projection.ExpenseTitleProjection;
 import com.duckchi.pay.domain.room.dto.request.CreateRoomRequest;
 import com.duckchi.pay.domain.room.dto.request.DelegateAdminRequest;
 import com.duckchi.pay.domain.room.dto.request.StartRoomRequest;
 import com.duckchi.pay.domain.room.dto.request.UpdateRoomRequest;
 import com.duckchi.pay.domain.room.dto.response.CreateRoomResponse;
 import com.duckchi.pay.domain.room.dto.response.RoomListResponse;
+import com.duckchi.pay.domain.room.dto.response.RoomMySetItemResponse;
+import com.duckchi.pay.domain.room.dto.response.RoomMySetResponse;
 import com.duckchi.pay.domain.room.dto.response.RoomParticipantListResponse;
 import com.duckchi.pay.domain.room.dto.response.UpdateAutoDebitConsentResponse;
 import com.duckchi.pay.infra.client.CoreClient;
@@ -22,8 +27,11 @@ import com.duckchi.pay.domain.room.repository.projection.RoomExpenseSummaryProje
 import com.duckchi.pay.domain.room.repository.projection.RoomParticipantUserProjection;
 import com.duckchi.pay.domain.room.repository.projection.RoomSettlementSummaryProjection;
 import com.duckchi.pay.domain.room.type.AutoDebitConsentStatus;
+import com.duckchi.pay.domain.settlement.entity.Settlement;
+import com.duckchi.pay.domain.settlement.repository.SettlementRepository;
 import com.duckchi.pay.global.error.CustomException;
 import com.duckchi.pay.global.error.ErrorCode;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -39,9 +47,13 @@ public class RoomServiceImpl implements RoomService {
 
     private static final String DEFAULT_CATEGORY = "기타";
 
+    private static final String SETTLEMENT_COMPLETED_STATUS = "COMPLETED";
+
     private final RoomRepository roomRepository;
     private final RoomParticipantRepository roomParticipantRepository;
     private final ExpenseRepository expenseRepository;
+    private final ExpenseParticipantRepository expenseParticipantRepository;
+    private final SettlementRepository settlementRepository;
     private final RoomSessionRepository roomSessionRepository;
     private final CoreClient coreClient;
 
@@ -167,6 +179,115 @@ public class RoomServiceImpl implements RoomService {
                 .toList();
     }
 
+    @Override
+    public RoomMySetResponse getMySet(Long roomId, Long currentUserId) {
+        if (currentUserId == null) {
+            throw new CustomException(ErrorCode.COMMON_UNAUTHORIZED);
+        }
+
+        Room room = roomRepository.findById(roomId)
+                .orElseThrow(() -> new CustomException(ErrorCode.ROOM_NOT_FOUND));
+
+        if (room.getDeletedAt() != null) {
+            throw new CustomException(ErrorCode.ROOM_NOT_FOUND);
+        }
+
+        // ROOM-12는 방 멤버에게만 노출한다.
+        if (!roomParticipantRepository.existsByRoom_IdAndUserId(roomId, currentUserId)) {
+            throw new CustomException("해당 모임의 멤버만 내 정산 목록을 조회할 수 있습니다.", ErrorCode.ROOM_MEMBER_ONLY);
+        }
+
+        RoomSession targetSession = resolveTargetRoomSession(roomId);
+
+        // 아직 생성된 회차가 없으면 빈 목록/0원으로 응답한다.
+        if (targetSession == null) {
+            return new RoomMySetResponse(0, List.of(), 0);
+        }
+
+        Long roomSessionId = targetSession.getId();
+        List<Settlement> settlements = settlementRepository
+                .findByRoomIdAndRoomSessionIdAndPayerUserIdOrderByCreatedAtDescIdDesc(
+                        roomId,
+                        roomSessionId,
+                        currentUserId
+                );
+
+        long roomTotalAmount = safeLongValue(
+                expenseRepository.sumTotalAmountByRoomIdAndRoomSessionId(roomId, roomSessionId));
+
+        if (settlements.isEmpty()) {
+            return new RoomMySetResponse(0, List.of(), safeLongToInt(roomTotalAmount));
+        }
+
+        List<Long> expenseIds = settlements.stream()
+                .map(Settlement::getExpenseId)
+                .distinct()
+                .toList();
+
+        // N+1 조회를 피하기 위해 결제 제목/참여자 수는 배치 조회로 읽는다.
+        Map<Long, String> expenseTitleMap = expenseRepository.findExpenseTitlesByIds(expenseIds).stream()
+                .collect(Collectors.toMap(
+                        ExpenseTitleProjection::getExpenseId,
+                        ExpenseTitleProjection::getTitle
+                ));
+
+        if (expenseTitleMap.size() != expenseIds.size()) {
+            throw new CustomException(ErrorCode.SETTLEMENT_EXPENSE_NOT_FOUND);
+        }
+
+        Map<Long, Long> participantCountMap = new HashMap<>();
+        List<ExpenseParticipantCountProjection> participantCounts =
+                expenseParticipantRepository.countParticipantsByExpenseIds(expenseIds);
+
+        for (ExpenseParticipantCountProjection projection : participantCounts) {
+            participantCountMap.put(projection.getExpenseId(), safeLongValue(projection.getParticipantCount()));
+        }
+
+        List<RoomMySetItemResponse> mySet = settlements.stream()
+                .map(settlement -> {
+                    String expenseTitle = expenseTitleMap.get(settlement.getExpenseId());
+                    if (expenseTitle == null) {
+                        throw new CustomException(ErrorCode.SETTLEMENT_EXPENSE_NOT_FOUND);
+                    }
+
+                    int setUserCount = safeLongToInt(participantCountMap.getOrDefault(settlement.getExpenseId(), 0L));
+                    Integer payableAmountValue = settlement.getPayableAmount();
+                    int payableAmount = payableAmountValue == null ? 0 : payableAmountValue;
+
+                    return new RoomMySetItemResponse(
+                            settlement.getId(),
+                            settlement.getExpenseId(),
+                            expenseTitle,
+                            settlement.getRequesterUserName(),
+                            setUserCount,
+                            payableAmount,
+                            SETTLEMENT_COMPLETED_STATUS.equals(settlement.getStatus())
+                    );
+                })
+                .toList();
+
+        long myTotal = safeLongValue(
+                settlementRepository.sumPendingPayableAmountByRoomSessionAndPayer(
+                        roomId,
+                        roomSessionId,
+                        currentUserId
+                ));
+
+        return new RoomMySetResponse(
+                safeLongToInt(myTotal),
+                mySet,
+                safeLongToInt(roomTotalAmount)
+        );
+    }
+
+    /**
+     * ROOM-12 회차 선택 규칙: 활성 세션 우선, 없으면 최신 세션 fallback.
+     */
+    private RoomSession resolveTargetRoomSession(Long roomId) {
+        return roomSessionRepository.findByRoom_IdAndEndedAtIsNull(roomId)
+                .or(() -> roomSessionRepository.findTopByRoom_IdOrderByStartedAtDesc(roomId))
+                .orElse(null);
+    }
     private RoomListResponse buildRoomListResponse(
             Room room,
             Map<Long, List<Long>> participantsByRoomId,
@@ -208,6 +329,10 @@ public class RoomServiceImpl implements RoomService {
             return 0;
         }
         return safeLongToInt((completedCount * 100) / targetCount);
+    }
+
+    private long safeLongValue(Long value) {
+        return value == null ? 0L : value;
     }
 
     private int safeLongToInt(long value) {
@@ -534,3 +659,10 @@ public class RoomServiceImpl implements RoomService {
                 .toList();
     }
 }
+
+
+
+
+
+
+
