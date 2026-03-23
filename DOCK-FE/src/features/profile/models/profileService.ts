@@ -40,7 +40,7 @@ const profileDetailSchema = z.object({
   tag: z.string(),
   transferLimit: z.number(),
   createdAt: z.string(),
-  profileImageUrl: z.string().nullable(),
+  profileImageUrl: z.string().nullable().optional(),
   accounts: z.array(accountSchema),
   badges: z.array(profileBadgeSchema),
 });
@@ -115,7 +115,7 @@ const toLockedBadge = (raw: z.infer<typeof lockedBadgeSchema>): LockedBadge => (
 // Mock 데이터
 // ─────────────────────────────────────────
 
-const USE_MOCK = true;
+const USE_MOCK = false;
 
 let mockProfile = profileDetailSchema.parse({
   userId: 1,
@@ -180,6 +180,7 @@ export const fetchProfile = async (): Promise<Profile> => {
   const raw = profileDetailSchema.parse(response.data.data);
   return {
     ...raw,
+    profileImageUrl: raw.profileImageUrl ?? null,
     createdAt: toDate(raw.createdAt),
     accounts: raw.accounts.map(toAccount),
     badges: raw.badges.map(toProfileBadge),
