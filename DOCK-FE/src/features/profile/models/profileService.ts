@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { axiosClient } from '../../../core/network/axiosClient';
+import { ENDPOINTS } from '../../../core/constants/apiConstants';
 import { useAuthStore } from '../../auth/models/authStore';
 import type {
   Account,
@@ -230,6 +231,10 @@ export const mockAddAccount = (account: {
   };
 };
 
+
+export const editProfileImage = async (profileImageKey: string): Promise<void> => {
+  await axiosClient.post(ENDPOINTS.profiles.editImage, { profileImageKey });
+};
 
 export const fetchBadges = async (): Promise<BadgeList> => {
   if (USE_MOCK_BADGE) {

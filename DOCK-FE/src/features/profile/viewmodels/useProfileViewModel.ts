@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react';
 import { create } from 'zustand';
 
-import { deleteAccount as deleteAccountService, fetchBadges, fetchProfile, updateTransferLimit as updateTransferLimitService } from '../models/profileService';
+import { deleteAccount as deleteAccountService, editProfileImage as editProfileImageService, fetchBadges, fetchProfile, updateTransferLimit as updateTransferLimitService } from '../models/profileService';
 import type { Profile } from '../models/profileTypes';
 
 type ProfileState =
@@ -70,6 +70,11 @@ export const useProfileViewModel = () => {
     await loadProfile();
   }, [loadProfile]);
 
+  const updateProfileImage = useCallback(async (profileImageKey: string) => {
+    await editProfileImageService(profileImageKey);
+    await loadProfile();
+  }, [loadProfile]);
+
   useEffect(() => {
     if (useProfileStore.getState().state.status === 'idle') {
       loadProfile();
@@ -78,5 +83,5 @@ export const useProfileViewModel = () => {
 
   const reset = useProfileStore(s => s.reset);
 
-  return { state, refresh, reset, deleteAccount, updateTransferLimit };
+  return { state, refresh, reset, deleteAccount, updateTransferLimit, updateProfileImage };
 };
