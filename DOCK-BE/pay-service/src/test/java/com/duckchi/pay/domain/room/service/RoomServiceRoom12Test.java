@@ -1,6 +1,7 @@
 package com.duckchi.pay.domain.room.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.when;
 
@@ -84,6 +85,7 @@ class RoomServiceRoom12Test {
         assertEquals("고기집", result.mySet().get(0).title());
         assertEquals(6, result.mySet().get(0).setUserCount());
         assertEquals(false, result.mySet().get(0).isCompleted());
+        assertNotNull(result.mySet().get(0).requestedAt());
     }
 
     @Test

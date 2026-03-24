@@ -9,6 +9,7 @@ import com.duckchi.pay.domain.room.dto.response.RoomMySetItemResponse;
 import com.duckchi.pay.domain.room.dto.response.RoomMySetResponse;
 import com.duckchi.pay.domain.room.service.RoomService;
 import com.duckchi.pay.global.error.GlobalExceptionHandler;
+import java.time.LocalDateTime;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,8 @@ class RoomControllerRoom12Test {
                         "류병선",
                         6,
                         20000,
-                        false
+                        false,
+                        LocalDateTime.of(2026, 3, 23, 14, 10, 0)
                 )),
                 180000
         );
@@ -63,7 +65,8 @@ class RoomControllerRoom12Test {
                 .andExpect(jsonPath("$.data.myTotal").value(30000))
                 .andExpect(jsonPath("$.data.roomTotalAmount").value(180000))
                 .andExpect(jsonPath("$.data.mySet[0].settlementId").value(981302))
-                .andExpect(jsonPath("$.data.mySet[0].isCompleted").value(false));
+                .andExpect(jsonPath("$.data.mySet[0].isCompleted").value(false))
+                .andExpect(jsonPath("$.data.mySet[0].requestedAt").exists());
     }
 
     @Test
