@@ -8,6 +8,7 @@ import com.duckchi.pay.domain.room.dto.response.CreateRoomResponse;
 import com.duckchi.pay.domain.room.dto.response.RoomListResponse;
 import com.duckchi.pay.domain.room.dto.response.RoomMySetResponse;
 import com.duckchi.pay.domain.room.dto.response.RoomParticipantListResponse;
+import com.duckchi.pay.domain.room.dto.response.RoomSettlementDetailResponse;
 import com.duckchi.pay.domain.room.dto.response.UpdateAutoDebitConsentResponse;
 import com.duckchi.pay.domain.room.service.RoomService;
 import com.duckchi.pay.domain.room.type.AutoDebitConsentStatus;
@@ -87,6 +88,19 @@ public class RoomController {
         RoomMySetResponse response = roomService.getMySet(roomId, currentUserId);
         return ResponseEntity.ok(ApiResponseDto.success(response));
     }
+
+    @GetMapping("/{roomId}/expenses/{expenseId}/settlement-detail")
+    @Operation(summary = "ROOM-13: 정산 현황 조회 API")
+    public ResponseEntity<ApiResponseDto<RoomSettlementDetailResponse>> getSettlementDetail(
+            @PathVariable Long roomId,
+            @PathVariable Long expenseId,
+            @RequestHeader(value = USER_ID_HEADER, required = false) String userIdHeader
+    ) {
+        Long currentUserId = resolveRequiredUserId(userIdHeader);
+        RoomSettlementDetailResponse response = roomService.getSettlementDetail(roomId, expenseId, currentUserId);
+        return ResponseEntity.ok(ApiResponseDto.success(response));
+    }
+
     @PatchMapping("/{roomId}/my-transfer-agree")
     @Operation(summary = "ROOM-14 모임방 자동이체 동의 여부 수정")
     public ResponseEntity<ApiResponseDto<UpdateAutoDebitConsentResponse>> toggleAutoDebitConsent(
@@ -212,4 +226,6 @@ public class RoomController {
         }
     }
 }
+
+
 
