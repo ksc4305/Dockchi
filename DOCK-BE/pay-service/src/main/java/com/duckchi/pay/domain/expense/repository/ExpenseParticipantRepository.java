@@ -25,6 +25,11 @@ public interface ExpenseParticipantRepository extends JpaRepository<ExpenseParti
     List<ExpenseParticipant> findByExpense_IdInForUpdate(@Param("expenseIds") List<Long> expenseIds);
 
     /**
+     * ROOM-13 정산 현황 조립을 위해 결제 참여자 목록을 고정 순서로 조회한다.
+     */
+    List<ExpenseParticipant> findByExpense_IdOrderByIdAsc(Long expenseId);
+
+    /**
      * ROOM-12에서 결제별 참여 인원 수를 배치 집계한다.
      */
     @Query("""
@@ -35,3 +40,5 @@ public interface ExpenseParticipantRepository extends JpaRepository<ExpenseParti
             """)
     List<ExpenseParticipantCountProjection> countParticipantsByExpenseIds(@Param("expenseIds") List<Long> expenseIds);
 }
+
+

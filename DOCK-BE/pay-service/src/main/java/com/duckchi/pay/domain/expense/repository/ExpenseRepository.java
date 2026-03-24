@@ -78,5 +78,12 @@ public interface ExpenseRepository extends JpaRepository<Expense, Long> {
             """)
     List<ExpenseTitleProjection> findExpenseTitlesByIds(@Param("expenseIds") List<Long> expenseIds);
 
+    /**
+     * ROOM-13에서 roomId-결제 연관성을 함께 검증하기 위한 조회 메서드다.
+     */
+    Optional<Expense> findByIdAndRoomId(Long expenseId, Long roomId);
+
     long countByRoomIdAndStatus(Long roomId, String status);
 }
+
+
