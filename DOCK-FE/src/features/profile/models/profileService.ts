@@ -181,7 +181,6 @@ export const fetchProfile = async (): Promise<Profile> => {
   }
   const response = await axiosClient.get('/api/v1/profiles/detail');
   const raw = profileDetailSchema.parse(response.data.data);
-  console.log('[fetchProfile] notificationEnabled:', raw.notificationEnabled);
   return {
     ...raw,
     profileImageUrl: raw.profileImageUrl ?? null,

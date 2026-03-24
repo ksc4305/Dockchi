@@ -7,7 +7,5 @@ export const updateNotification = async (notificationEnabled: boolean): Promise<
     await new Promise<void>(resolve => setTimeout(resolve, 300));
     return;
   }
-  console.log('[updateNotification] calling API with:', notificationEnabled);
   await axiosClient.patch('/api/v1/users/notification', { notificationEnabled });
-  console.log('[updateNotification] API success');
 };
